@@ -1,0 +1,471 @@
+CTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMANIDA KANTIN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .selection-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .selection-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .btn-primary {
+            background-color: #4f46e5; /* Indigo 600 */
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #6366f1; /* Indigo 500 */
+        }
+        .food-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+        }
+        .food-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+        .status-tersedia {
+            background-color: #10b981; /* Green */
+            color: white;
+        }
+        .status-habis {
+            background-color: #ef4444; /* Red */
+            color: white;
+        }
+    </style>
+</head>
+<body class="antialiased bg-gradient-to-br from-cyan-50 to-blue-100">
+
+    <div id="app" class="min-h-screen">
+
+        <!-- Header Utama -->
+        <header class="bg-white/80 backdrop-blur-sm shadow-sm sticky top-0 z-50">
+            <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-utensils text-2xl text-indigo-600"></i>
+                    <h1 class="text-xl font-bold text-gray-800">SMANIDA KANTIN</h1>
+                </div>
+                <div v-if="currentUser">
+                    <span class="text-gray-700 mr-4">Anda masuk sebagai: <span class="font-semibold">{{ currentUser.name }}</span></span>
+                    <button @click="logout" class="text-sm font-semibold text-red-500 hover:underline">
+                        <i class="fas fa-sign-out-alt mr-1"></i>Keluar
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <main class="container mx-auto p-4 md:p-8">
+            <!-- Halaman Pemilihan Peran -->
+            <section id="role-selection-page" v-if="currentPage === 'role-selection'" class="flex flex-col items-center justify-center pt-16">
+                <h2 class="text-3xl font-bold text-gray-800 mb-2 text-center">Selamat Datang!</h2>
+                <p class="text-gray-600 mb-10 text-center">Silakan pilih peran Anda untuk melanjutkan.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-4xl">
+                    <!-- Pilih Admin -->
+                    <div @click="selectRole('admin')" class="selection-card text-center">
+                        <i class="fas fa-user-shield text-5xl text-indigo-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-gray-800">Admin</h3>
+                        <p class="text-gray-500 mt-2">Masuk untuk mengelola sistem.</p>
+                    </div>
+                    <!-- Pilih Penjual -->
+                    <div @click="selectRole('penjual')" class="selection-card text-center">
+                        <i class="fas fa-store text-5xl text-teal-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-gray-800">Penjual</h3>
+                        <p class="text-gray-500 mt-2">Masuk untuk mengelola warung.</p>
+                    </div>
+                    <!-- Pilih Siswa -->
+                    <div @click="selectRole('siswa')" class="selection-card text-center">
+                        <i class="fas fa-user-graduate text-5xl text-amber-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-gray-800">Siswa</h3>
+                        <p class="text-gray-500 mt-2">Lihat menu dan pesan makanan.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Halaman Pemilihan User (Penjual/Siswa) -->
+            <section id="user-selection-page" v-if="currentPage === 'user-selection'" class="flex flex-col items-center justify-center pt-16">
+                <h2 class="text-3xl font-bold text-gray-800 mb-10 text-center">{{ selectionTitle }}</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 w-full max-w-4xl">
+                    <div v-for="user in selectionList" :key="user.id" @click="loginAs(user)" class="selection-card text-center p-6">
+                         <i class="fas fa-user-circle text-4xl text-gray-400 mb-3"></i>
+                         <h3 class="text-lg font-semibold text-gray-800">{{ user.name }}</h3>
+                    </div>
+                </div>
+                 <button @click="goBackToRoleSelection" class="mt-12 text-gray-600 hover:text-indigo-600 font-semibold">
+                    <i class="fas fa-arrow-left mr-2"></i>Kembali
+                </button>
+            </section>
+
+            <!-- Dashboard Admin -->
+            <section id="admin-dashboard" v-if="currentPage === 'admin-dashboard'">
+                <h2 class="text-2xl font-bold mb-6">Dashboard Admin</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-semibold text-gray-700">Total Penjual</h3>
+                        <p class="text-3xl font-bold text-teal-600">{{ vendors.length }}</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-semibold text-gray-700">Total Menu</h3>
+                        <p class="text-3xl font-bold text-amber-600">{{ totalMenuItems }}</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-semibold text-gray-700">Total Pesanan</h3>
+                        <p class="text-3xl font-bold text-indigo-600">{{ totalOrders }}</p>
+                    </div>
+                </div>
+                <div class="mt-8 bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-bold mb-4">Daftar Penjual</h3>
+                    <ul class="space-y-2">
+                        <li v-for="vendor in vendors" :key="vendor.id" class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                            <div class="flex items-center">
+                                <i class="fas fa-store text-teal-500 mr-3"></i>
+                                <span>{{ vendor.name }}</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Dashboard Penjual -->
+            <section id="penjual-dashboard" v-if="currentPage === 'penjual-dashboard'">
+                <h2 class="text-2xl font-bold mb-6">Dashboard Warung: {{ currentUser.name }}</h2>
+                <button @click="showAddMenuModal" class="btn-primary mb-6"><i class="fas fa-plus mr-2"></i>Tambah Menu</button>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <div v-for="item in vendorMenuItems" :key="item.id" class="food-card bg-white shadow-lg">
+                        <img :src="item.image" :alt="item.name" class="w-full h-48 object-cover" @error="imageOnError">
+                        <div class="p-4">
+                            <h3 class="text-lg font-bold">{{ item.name }}</h3>
+                            <p class="text-gray-600">Rp {{ item.price.toLocaleString('id-ID') }}</p>
+                            <div class="mt-2 flex justify-between items-center">
+                                <span class="text-sm font-semibold px-3 py-1 rounded-full" :class="item.isAvailable ? 'status-tersedia' : 'status-habis'">
+                                    {{ item.isAvailable ? 'Tersedia' : 'Habis' }}
+                                </span>
+                                <button @click="toggleAvailability(item)" class="font-semibold text-indigo-600 hover:text-indigo-800 text-sm">Ubah Status</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Halaman Siswa -->
+            <section id="siswa-page" v-if="currentPage === 'siswa-page'">
+                <h2 class="text-2xl font-bold mb-6">Menu Kantin Hari Ini</h2>
+                <div class="mb-6 flex flex-wrap gap-4 items-center bg-white p-4 rounded-lg shadow-sm">
+                    <div class="relative flex-grow">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" v-model="searchTerm" placeholder="Cari makanan atau minuman..." class="w-full pl-10 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <select v-model="selectedVendor" class="border rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">Semua Warung</option>
+                        <option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id">{{ vendor.name }}</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <div v-for="item in filteredMenu" :key="item.id" class="food-card bg-white shadow-lg">
+                        <div class="relative">
+                            <img :src="item.image" :alt="item.name" class="w-full h-48 object-cover" @error="imageOnError">
+                            <div class="absolute top-2 right-2 text-xs font-semibold px-2 py-1 rounded-full" :class="item.isAvailable ? 'status-tersedia' : 'status-habis'">
+                                {{ item.isAvailable ? 'Tersedia' : 'Habis' }}
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <p class="text-sm text-gray-500">{{ getVendorName(item.vendorId) }}</p>
+                            <h3 class="text-lg font-bold">{{ item.name }}</h3>
+                            <div class="flex justify-between items-center mt-2">
+                                <p class="text-indigo-600 font-semibold">Rp {{ item.price.toLocaleString('id-ID') }}</p>
+                                <button @click="orderItem(item)" :disabled="!item.isAvailable" class="btn-primary disabled:bg-gray-400 disabled:cursor-not-allowed text-sm px-4 py-2">
+                                    <i class="fas fa-cart-plus mr-1"></i>Pesan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div v-if="cart.length > 0" class="fixed bottom-0 right-0 m-8 bg-white p-6 rounded-lg shadow-2xl w-full max-w-sm border border-gray-200">
+                    <h3 class="text-xl font-bold mb-4">Keranjang Anda</h3>
+                    <div class="space-y-2 max-h-60 overflow-y-auto">
+                        <div v-for="(item, index) in cart" :key="index" class="flex justify-between items-center">
+                            <div>
+                                <p class="font-semibold">{{ item.name }}</p>
+                                <p class="text-sm text-gray-600">x {{ item.quantity }}</p>
+                            </div>
+                            <p>Rp {{ (item.price * item.quantity).toLocaleString('id-ID') }}</p>
+                        </div>
+                    </div>
+                    <hr class="my-4">
+                    <div class="flex justify-between font-bold text-lg">
+                        <p>Total:</p>
+                        <p>Rp {{ totalCartPrice.toLocaleString('id-ID') }}</p>
+                    </div>
+                    <button @click="checkout" class="w-full btn-primary mt-4">Selesaikan Pesanan</button>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="text-center py-6">
+             <p class="text-gray-600 text-sm">by 'shera delia xll'e'</p>
+        </footer>
+        
+        <!-- Modal Tambah Menu (Penjual) -->
+        <div v-if="showAddModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+                <h3 class="text-2xl font-bold mb-6">Tambah Menu Baru</h3>
+                <form @submit.prevent="addMenuItem">
+                    <div class="mb-4">
+                        <label for="menuName" class="block text-sm font-medium text-gray-700">Nama Menu</label>
+                        <input v-model="newMenu.name" type="text" id="menuName" class="mt-1 block w-full border rounded-md p-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="menuPrice" class="block text-sm font-medium text-gray-700">Harga</label>
+                        <input v-model.number="newMenu.price" type="number" id="menuPrice" class="mt-1 block w-full border rounded-md p-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="menuImage" class="block text-sm font-medium text-gray-700">URL Gambar</label>
+                        <input v-model="newMenu.image" type="text" id="menuImage" class="mt-1 block w-full border rounded-md p-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                    </div>
+                    <div class="flex items-center justify-end space-x-4">
+                        <button type="button" @click="showAddModal = false" class="text-gray-600">Batal</button>
+                        <button type="submit" class="btn-primary">Tambah</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const { createApp } = Vue
+
+        createApp({
+            data() {
+                return {
+                    currentPage: 'role-selection',
+                    showAddModal: false,
+                    currentUser: null,
+                    selectionList: [],
+                    selectionTitle: '',
+                    // Default data, will be overwritten by localStorage if available
+                    admins: [
+                        { id: 1, name: 'Admin Sekolah' }
+                    ],
+                    vendors: [
+                        { id: 1, name: 'Warung Bu Siti' },
+                        { id: 2, name: 'Kantin Pak Budi' },
+                        { id: 3, name: 'Jus Sehat Mbak Yuni' }
+                    ],
+                    students: [
+                        { id: 1, name: 'Andi' },
+                        { id: 2, name: 'Bela' },
+                        { id: 3, name: 'Candra' },
+                        { id: 4, name: 'Dewi' }
+                    ],
+                    menu: [
+                        { id: 1, vendorId: 1, name: 'Nasi Goreng Spesial', price: 15000, image: 'https://placehold.co/400x300/F4A261/FFFFFF?text=Nasi+Goreng', isAvailable: true },
+                        { id: 2, vendorId: 1, name: 'Mie Ayam Bakso', price: 12000, image: 'https://placehold.co/400x300/E76F51/FFFFFF?text=Mie+Ayam', isAvailable: true },
+                        { id: 3, vendorId: 1, name: 'Soto Ayam', price: 10000, image: 'https://placehold.co/400x300/2A9D8F/FFFFFF?text=Soto+Ayam', isAvailable: false },
+                        { id: 4, vendorId: 1, name: 'Es Teh Manis', price: 3000, image: 'https://placehold.co/400x300/A8DADC/000000?text=Es+Teh', isAvailable: true },
+                        { id: 5, vendorId: 2, name: 'Ayam Geprek', price: 18000, image: 'https://placehold.co/400x300/E63946/FFFFFF?text=Ayam+Geprek', isAvailable: true },
+                        { id: 6, vendorId: 2, name: 'Nasi Uduk Komplit', price: 16000, image: 'https://placehold.co/400x300/457B9D/FFFFFF?text=Nasi+Uduk', isAvailable: true },
+                        { id: 7, vendorId: 2, name: 'Gado-gado', price: 12000, image: 'https://placehold.co/400x300/1D3557/FFFFFF?text=Gado-gado', isAvailable: true },
+                        { id: 8, vendorId: 2, name: 'Es Jeruk', price: 5000, image: 'https://placehold.co/400x300/FCA311/FFFFFF?text=Es+Jeruk', isAvailable: true },
+                        { id: 9, vendorId: 3, name: 'Jus Alpukat', price: 10000, image: 'https://placehold.co/400x300/80B918/FFFFFF?text=Jus+Alpukat', isAvailable: true },
+                        { id: 10, vendorId: 3, name: 'Jus Mangga', price: 10000, image: 'https://placehold.co/400x300/FFC300/FFFFFF?text=Jus+Mangga', isAvailable: true },
+                        { id: 11, vendorId: 3, name: 'Jus Jambu', price: 8000, image: 'https://placehold.co/400x300/C71F37/FFFFFF?text=Jus+Jambu', isAvailable: false },
+                        { id: 12, vendorId: 3, name: 'Salad Buah', price: 15000, image: 'https://placehold.co/400x300/6A4C93/FFFFFF?text=Salad+Buah', isAvailable: true },
+                        { id: 13, vendorId: 1, name: 'Bakso Malang', price: 14000, image: 'https://placehold.co/400x300/264653/FFFFFF?text=Bakso', isAvailable: true},
+                        { id: 14, vendorId: 2, name: 'Siomay Bandung', price: 12000, image: 'https://placehold.co/400x300/f1faee/000000?text=Siomay', isAvailable: true},
+                        { id: 15, vendorId: 3, name: 'Smoothie Bowl', price: 20000, image: 'https://placehold.co/400x300/ffb703/FFFFFF?text=Smoothie', isAvailable: true}
+                    ],
+                    orders: [],
+                    newMenu: { name: '', price: null, image: '' },
+                    searchTerm: '',
+                    selectedVendor: '',
+                    cart: []
+                }
+            },
+            computed: {
+                totalMenuItems() { return this.menu.length; },
+                totalOrders() { return this.orders.length; },
+                vendorMenuItems() {
+                    if (this.currentUser && this.currentUser.role === 'penjual') {
+                        return this.menu.filter(item => item.vendorId === this.currentUser.id);
+                    }
+                    return [];
+                },
+                filteredMenu() {
+                    let filtered = this.menu;
+                    if (this.searchTerm) {
+                        filtered = filtered.filter(item => item.name.toLowerCase().includes(this.searchTerm.toLowerCase()));
+                    }
+                    if (this.selectedVendor) {
+                        filtered = filtered.filter(item => item.vendorId === parseInt(this.selectedVendor));
+                    }
+                    return filtered;
+                },
+                totalCartPrice() {
+                    return this.cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+                }
+            },
+            created() {
+                this.loadDataFromLocalStorage();
+            },
+            methods: {
+                saveDataToLocalStorage() {
+                    localStorage.setItem('kantin_vendors', JSON.stringify(this.vendors));
+                    localStorage.setItem('kantin_students', JSON.stringify(this.students));
+                    localStorage.setItem('kantin_menu', JSON.stringify(this.menu));
+                    localStorage.setItem('kantin_orders', JSON.stringify(this.orders));
+                },
+                loadDataFromLocalStorage() {
+                    const vendors = localStorage.getItem('kantin_vendors');
+                    const students = localStorage.getItem('kantin_students');
+                    const menu = localStorage.getItem('kantin_menu');
+                    const orders = localStorage.getItem('kantin_orders');
+
+                    if (vendors) this.vendors = JSON.parse(vendors);
+                    if (students) this.students = JSON.parse(students);
+                    if (menu) this.menu = JSON.parse(menu);
+                    if (orders) this.orders = JSON.parse(orders);
+                    
+                    // If any data is missing in localStorage, save the initial default data.
+                    if (!vendors || !students || !menu || !orders) {
+                        this.saveDataToLocalStorage();
+                    }
+                },
+                selectRole(role) {
+                    if (role === 'admin') {
+                        this.loginAs({ ...this.admins[0], role: 'admin' });
+                    } else if (role === 'penjual') {
+                        this.selectionTitle = 'Pilih Warung Anda';
+                        this.selectionList = this.vendors.map(v => ({ ...v, role: 'penjual' }));
+                        this.currentPage = 'user-selection';
+                    } else if (role === 'siswa') {
+                        this.selectionTitle = 'Pilih Nama Anda';
+                        this.selectionList = this.students.map(s => ({ ...s, role: 'siswa' }));
+                        this.currentPage = 'user-selection';
+                    }
+                },
+                loginAs(user) {
+                    this.currentUser = user;
+                    if (user.role === 'admin') this.currentPage = 'admin-dashboard';
+                    if (user.role === 'penjual') this.currentPage = 'penjual-dashboard';
+                    if (user.role === 'siswa') this.currentPage = 'siswa-page';
+                },
+                logout() {
+                    this.currentUser = null;
+                    this.cart = [];
+                    this.currentPage = 'role-selection';
+                },
+                goBackToRoleSelection() {
+                    this.currentPage = 'role-selection';
+                    this.selectionList = [];
+                    this.selectionTitle = '';
+                },
+                getVendorName(vendorId) {
+                    const vendor = this.vendors.find(v => v.id === vendorId);
+                    return vendor ? vendor.name : 'Unknown';
+                },
+                toggleAvailability(item) {
+                    const menuItem = this.menu.find(m => m.id === item.id);
+                    if (menuItem) {
+                        menuItem.isAvailable = !menuItem.isAvailable;
+                        this.saveDataToLocalStorage(); // Save changes
+                    }
+                },
+                showAddMenuModal() {
+                    this.newMenu = { name: '', price: null, image: '' };
+                    this.showAddModal = true;
+                },
+                addMenuItem() {
+                    if (!this.newMenu.name || !this.newMenu.price || !this.newMenu.image) return;
+                    const newItem = {
+                        id: this.menu.length > 0 ? Math.max(...this.menu.map(item => item.id)) + 1 : 1,
+                        vendorId: this.currentUser.id,
+                        name: this.newMenu.name,
+                        price: this.newMenu.price,
+                        image: this.newMenu.image,
+                        isAvailable: true
+                    };
+                    this.menu.push(newItem);
+                    this.saveDataToLocalStorage(); // Save changes
+                    this.showAddModal = false;
+                },
+                orderItem(item) {
+                    if (!item.isAvailable) return;
+                    const cartItem = this.cart.find(ci => ci.id === item.id);
+                    if (cartItem) {
+                        cartItem.quantity++;
+                    } else {
+                        this.cart.push({ ...item, quantity: 1 });
+                    }
+                    const toast = document.createElement('div');
+                    toast.className = 'fixed top-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg animate-pulse';
+                    toast.innerText = `${item.name} ditambahkan!`;
+                    document.body.appendChild(toast);
+                    setTimeout(() => {
+                        if(document.body.contains(toast)) {
+                            document.body.removeChild(toast);
+                        }
+                    }, 2000);
+                },
+                checkout() {
+                    if (this.cart.length === 0) return;
+                    const newOrder = {
+                        id: this.orders.length > 0 ? Math.max(...this.orders.map(o => o.id)) + 1 : 1,
+                        studentId: this.currentUser.id,
+                        items: [...this.cart],
+                        total: this.totalCartPrice,
+                        date: new Date().toISOString()
+                    };
+                    this.orders.push(newOrder);
+                    this.saveDataToLocalStorage(); // Save changes
+                    
+                    const modal = document.createElement('div');
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                    modal.innerHTML = `
+                        <div class="bg-white p-8 rounded-lg shadow-xl text-center">
+                            <i class="fas fa-check-circle text-5xl text-green-500 mb-4"></i>
+                            <h3 class="text-2xl font-bold mb-2">Pesanan Berhasil!</h3>
+                            <p class="text-gray-600">Total pembayaran: <b>Rp ${this.totalCartPrice.toLocaleString('id-ID')}</b></p>
+                            <p class="text-gray-500 mt-1">Silakan bayar pesanan di kasir.</p>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                    setTimeout(() => {
+                         if(document.body.contains(modal)) {
+                            document.body.removeChild(modal);
+                         }
+                    }, 3000);
+                    
+                    this.cart = [];
+                },
+                imageOnError(e){
+                    e.target.src = 'https://placehold.co/400x300/CCCCCC/FFFFFF?text=Gambar+Rusak';
+                }
+            }
+        }).mount('#app')
+    </script>
+
+</body>
+</html>
+
